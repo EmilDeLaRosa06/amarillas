@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Girasoles Musicales</title>
+<style>
+body {
+  margin:0; padding:0; overflow:hidden;
+  background: linear-gradient(180deg,#0b1220,#102033);
+  font-family: 'Brush Script MT', cursive;
+}
+canvas#stars {
+  position:fixed; inset:0; z-index:0;
+}
+.stage {
+  position:relative; width:100%; height:100vh; z-index:1;
+}
+.branch-label {
+  color:#fff8b0; font-size:14px; font-style:italic; font-weight:600;
+  position:absolute; transform:translateX(-50%); opacity:0;
+  transition: opacity 0.8s;
+}
+.flower {
+  position:absolute; bottom:0; transform:translateX(-50%) scale(0);
+  transition: transform 1s cubic-bezier(.2,.9,.25,1);
+  cursor:pointer;
+}
+.flower.bloomed { transform:translateX(-50%) scale(1.6); }
+</style>
+</head>
+<body>
+
+<canvas id="stars"></canvas>
+<div class="stage" id="stage"></div>
+<audio id="music" autoplay loop>
+  <source src="https://cdn.pixabay.com/download/audio/2021/09/04/audio_b7505b9f3d.mp3?filename=elvis-cant-help-falling-in-love-114022.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+// ---------- STARFIELD ----------
+const canvas = document.getElementById('stars');
+const ctx = canvas.getContext('2d');
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+const stars = [];
+for(let i=0;i<150;i++) stars.push({x:Math.random()*canvas.width, y:Math.random()*canvas.height, vy:0.5+Math.random()*1.5, size:Math.random()*2});
+function drawStars() {
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  stars.forEach(s=>{
+    s.y+=s.vy; if(s.y>canvas.height) s.y=0;
+    ctx.fillStyle="white"; ctx.fillRect(s.x,s.y,s.size,s.size);
+  });
+  requestAnimationFrame(drawStars);
+}
+drawStars();
+
+// ---------- FLOWERS ----------
+const stage = document.getElementById('stage');
+
+function createFlower(x, y) {
+  const flowerDiv = document.createElement('div');
+  flowerDiv.className='flower';
+  flowerDiv.style.left = x+'px';
+  flowerDiv.style.bottom = y+'px';
+  stage.appendChild(flowerDiv);
+
+  const svgNS="http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(svgNS,'svg');
+  svg.setAttribute('viewBox','0 0 200 200');
+  svg.setAttribute('width','100'); svg.setAttribute('height','100');
+
+  const defs = document.createElementNS(svgNS,'defs');
+  const grad = document.createElementNS(svgNS,'radialGradient');
+  grad.setAttribute('id','grad'+Math.random().toString(36).substr(2,9));
+  grad.innerHTML='<stop offset="0%" stop-color="#fff89a"/><stop offset="60%" stop-color="#ffd23f"/><stop offset="100%" stop-color="#ffb703"/>';
+  defs.appendChild(grad); svg.appendChild(defs);
+
+  const group = document.createElementNS(svgNS,'g');
+  group.setAttribute('transform','translate(100,100)');
+  for(let i=0;i<16;i++){
+    const petal = document.createElementNS(svgNS,'ellipse');
+    petal.setAttribute('rx','10'); petal.setAttribute('ry','30');
+    petal.setAttribute('fill','url(#'+grad.id+')');
+    petal.setAttribute('transform','rotate('+((360/16)*i)+') translate(0,-15)');
+    group.appendChild(petal);
+  }
+  svg.appendChild(group);
+
+  const center = document.createElementNS(svgNS,'circle');
+  center.setAttribute('cx','100'); center.setAttribute('cy','100'); center.setAttribute('r','25');
+  center.setAttribute('fill','#8b4513');
+  svg.appendChild(center);
+
+  flowerDiv.appendChild(svg);
+
+  const label = document.createElement('div');
+  label.className='branch-label';
+  label.textContent='Te quiero mucho';
+  label.style.left=x+'px';
+  label.style.bottom=y+'px';
+  stage.appendChild(label);
+  setTimeout(()=>{label.style.opacity='1';},200);
+
+  flowerDiv.addEventListener('click',()=>flowerDiv.classList.toggle('bloomed'));
+  setTimeout(()=>{flowerDiv.style.transform='translateX(-50%) scale(1)';},100);
+}
+
+// ---------- CLICK PARA CREAR FLORES ----------
+document.addEventListener('click', e=>{
+  createFlower(e.clientX, window.innerHeight - e.clientY);
+});
+</script>
+</body>
+</html>
